@@ -119,7 +119,7 @@ class RAGPipeline:
         ranked_texts, ranked_scores = self.cross_encoder(
             query=query,
             candidates=list(chunk_by_text),
-            top_k=top_k or self.config.top_k,
+            top_k=top_k if top_k is not None else self.config.top_k,
         )
 
         # ---------------------------
