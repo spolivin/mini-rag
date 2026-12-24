@@ -11,7 +11,7 @@ class RAGConfig:
         reranker_model_name (str): Name of the ranking model. Default is "cross-encoder/ms-marco-MiniLM-L-6-v2".
         gen_model_name (str): Claude model ID used for generation. Default is "claude-haiku-5-5".
         chunk_size (int): Size of a chunk into which document text is separated. Default is 500.
-        overlap (int): Word overlap across chunks. Default is 100.
+        overlap (int): Character overlap across chunks. Default is 100.
         top_k (int): Number of top documents to consider for generation. Default is 5.
         max_vectors (int): Maximum number of vectors to retrieve during similarity search. Default is 30.
         database_url (str): PostgreSQL connection string. Read from the DATABASE_URL environment

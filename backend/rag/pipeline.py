@@ -95,7 +95,7 @@ class RAGPipeline:
             top_k (int, optional): Number of top relevant chunks to use. Defaults to the config value.
 
         Raises:
-            NoRelevantResultsError: If no relevant chunk has been found.
+            NoRelevantResultsError: If the search returned no chunks to rank.
 
         Returns:
             tuple[str, list[RetrievedChunk], list[float]]: The generated answer from the LLM,

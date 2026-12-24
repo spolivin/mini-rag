@@ -2,7 +2,7 @@ from sentence_transformers import CrossEncoder
 
 
 class NoRelevantResultsError(RuntimeError):
-    """Raised when no retrieved chunk is relevant to the query."""
+    """Raised when there are no candidate chunks to rank."""
 
 
 class ReRanker:
@@ -34,7 +34,7 @@ class ReRanker:
             top_k (int): Number of top chunks to return.
 
         Raises:
-            NoRelevantResultsError: Error raised in case no query-relevant results (chunks) have been found.
+            NoRelevantResultsError: Error raised in case there are no candidate chunks to rank.
 
         Returns:
             tuple[list[str], list[float]]: Collection of top-k ranked chunks and relevance scores.
@@ -53,12 +53,6 @@ class ReRanker:
                 zip(candidates, scores), key=lambda x: x[1], reverse=True
             )
         ]
-
-        # Stopping RAG in case no query-relevant results have been extracted
-        if ranking_results == []:
-            raise NoRelevantResultsError(
-                "No relevant results have been retrieved for the provided query. RAG aborted."
-            )
 
         # Separating candidate chunks from their relevance scores
         ranked_candidates, ranked_scores = zip(*ranking_results)

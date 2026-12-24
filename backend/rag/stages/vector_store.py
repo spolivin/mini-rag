@@ -36,7 +36,7 @@ class PgVectorStore:
         embedding_model (str | SentenceTransformer): Name of the SentenceTransformer embedding
             model, or an already loaded model (lets callers load it once and share it).
         chunk_size (int): Chunk size into which to split the document text.
-        overlap (int): Number of overlapping words to consider during text chunking.
+        overlap (int): Number of overlapping characters between consecutive chunks.
         max_vectors (int): Number of chunks to retrieve from the similarity search.
         database_url (str): PostgreSQL connection string.
     """
