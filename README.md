@@ -13,7 +13,7 @@ The project is a compact, end-to-end example of a RAG system, built to make each
 1. An uploaded document is split into overlapping chunks (500 characters, 100 overlap by default) and cleaned of citation noise.
 2. Each chunk is embedded with `sentence-transformers/all-MiniLM-L6-v2` and stored in PostgreSQL with the pgvector extension. Identical files are detected by hash and not ingested twice.
 3. A question is embedded and the 30 closest chunks are fetched (cosine distance, HNSW index), optionally restricted to the documents you select.
-4. A cross-encoder (`cross-encoder/ms-marco-MiniLM-L-6-v2`) re-ranks them and keeps the 5 best. Chunks it scores as irrelevant are dropped; if none remain, no LLM call is made.
+4. A cross-encoder (`cross-encoder/ms-marco-MiniLM-L-6-v2`) re-ranks them and keeps the 5 best. If retrieval returns no chunks at all, no LLM call is made.
 5. Claude (`claude-haiku-5-5`) answers from those chunks only. The most relevant chunk is placed closest to the question in the prompt.
 
 The embedding and re-ranking models run on CPU inside the API container, so no GPU is needed.
@@ -47,7 +47,7 @@ Then open <http://localhost:8080>.
 
 - The first build downloads PyTorch and the dependencies (the API image is about 2.4 GB).
 - The first start also downloads the two models (about 130 MB) into a Docker volume and takes about a minute. Later starts reuse them. The `web` service waits until the API reports healthy.
-- Without `ANTHROPIC_API_KEY`, uploading, listing and searching still work, but asking a question returns an error.
+- Without `ANTHROPIC_API_KEY`, uploading, listing and deleting still work, but asking a question returns an error.
 - `HF_TOKEN` in `.env` is optional. The models are public; the token only makes the Hugging Face downloads authenticated.
 
 ```bash
@@ -115,9 +115,9 @@ API endpoints: `GET /health`, `POST /documents`, `GET /documents`, `DELETE /docu
 - **Short answers.** The system prompt asks for 4-5 sentences with no introductions.
 - **PDF extraction is plain text.** There is no OCR, so scanned PDFs yield nothing. Tables, equations and multi-column layouts can come out garbled, which hurts retrieval and answers.
 - **No page numbers** in the sources, only the file name and score.
-- **Fixed retrieval settings.** Chunk size, overlap, number of chunks and the models are defaults in `backend/rag/config/`, not controls in the UI. The embedder is English-oriented, and changing it to a different dimension requires changing `db/init.sql`.
-- **Strict relevance cutoff.** Chunks the re-ranker scores at or below zero are discarded, so an unusual phrasing can produce "No relevant passages were found" even when the answer is in the document. Rephrasing the question usually helps.
-- **Document identity is its file name.** Two different files with the same name and chunk settings conflict (HTTP 409). Uploads are capped at 50 MB by nginx only.
+- **Fixed retrieval settings.** Chunk size, overlap, number of chunks and the models are defaults in `backend/rag/config/`, not controls in the UI (only the number of chunks can be set per request, through `top_k` in `POST /query`). The embedder is English-oriented, and changing it to a different dimension requires changing `db/init.sql`.
+- **No relevance cutoff.** The re-ranker only sorts the chunks and keeps the 5 best, so weak chunks can still reach the LLM. The system prompt tells the model to say so when the answer is not in the context.
+- **Document identity is its file name.** The ID is the lowercased file name without its extension plus the chunk settings, so two different files that match that way (such as `report.pdf` and `Report.md`) conflict (HTTP 409). Uploads are capped at 50 MB by nginx only.
 - **Local resources.** Expect roughly 0.6 GB of RAM for the API at idle, more while ingesting large documents, and noticeable CPU use during ingestion and re-ranking.
 
 ## License
