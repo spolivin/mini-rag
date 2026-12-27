@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/banner-dark.png" alt="MiniRAG: chat with your documents, with sources" width="100%">
+</p>
+
 # MiniRAG
 
 MiniRAG is a small Retrieval-Augmented Generation (RAG) application for chatting with your own documents. Upload PDF, TXT or Markdown files, ask questions in natural language, and get a short answer together with the passages it was based on.
