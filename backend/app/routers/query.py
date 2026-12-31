@@ -26,6 +26,7 @@ def query(body: QueryIn, pipeline: PipelineDep):
                 score=float(score),
                 doc_id=chunk.doc_id,
                 filename=chunk.filename,
+                page=chunk.page,
             )
             for chunk, score in zip(chunks, scores)
         ],
