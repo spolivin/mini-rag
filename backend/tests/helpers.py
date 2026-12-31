@@ -56,6 +56,38 @@ class FakeLLMWrapper:
         return f'[Simulated answer] Based on {len(context)} passage(s): "{snippet}"'
 
 
+def write_pdf(tmp_path, pages):
+    """Writes a minimal PDF with one line of ASCII text per page and a unique name."""
+    tag = uuid.uuid4().hex[:8]
+    kids = " ".join(f"{4 + 2 * i} 0 R" for i in range(len(pages)))
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    for i, text in enumerate(pages):
+        stream = f"BT /F1 12 Tf 72 720 Td ({text} {tag}) Tj ET"
+        objects.append(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            f"/Resources << /Font << /F1 3 0 R >> >> /Contents {5 + 2 * i} 0 R >>"
+        )
+        objects.append(f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream")
+
+    pdf = "%PDF-1.4\n"
+    offsets = []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(pdf))
+        pdf += f"{number} 0 obj\n{body}\nendobj\n"
+    xref = len(pdf)
+    pdf += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n"
+    pdf += "".join(f"{offset:010d} 00000 n \n" for offset in offsets)
+    pdf += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"
+
+    path = tmp_path / f"doc{tag}.pdf"
+    path.write_bytes(pdf.encode("ascii"))
+    return path
+
+
 def write_doc(tmp_path, paragraphs):
     """Writes a text document with a unique name and content (so its hash is unique too)."""
     tag = uuid.uuid4().hex[:8]
