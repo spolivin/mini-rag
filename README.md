@@ -8,7 +8,7 @@ MiniRAG is a small Retrieval-Augmented Generation (RAG) application for chatting
 
 It runs locally with Docker Compose: nothing is deployed anywhere, so you can clone the repository and try it on your own machine.
 
-The UI has two panels: your documents on the left (upload, delete, tick the ones to search) and the chat on the right. Each answer has a collapsible list of its source chunks with relevance scores.
+The UI has two panels: your documents on the left (upload, delete, tick the ones to search) and the chat on the right. Each answer has a collapsible list of its source chunks with relevance scores and, for PDFs, page numbers.
 
 ![MiniRAG UI: document list on the left, chat with an answer and its sources on the right](docs/mini-rag-ui.png)
 
@@ -40,6 +40,18 @@ docker compose down -v      # also delete the database and the model cache
 ```
 
 Ports are bound to `127.0.0.1` (web 8080, API 8000, Postgres 5432) and can be changed in `.env`. The API's interactive docs are at <http://localhost:8000/docs>.
+
+### Upgrading
+
+If your database was created before sources showed page numbers, add the new column once, or uploads and queries will fail (change `rag` if you set a different user or database in `.env`):
+
+```bash
+docker compose up -d db
+docker compose exec db psql -U rag -d rag -c "ALTER TABLE chunks ADD COLUMN IF NOT EXISTS page INTEGER;"
+docker compose up -d --build
+```
+
+Documents uploaded earlier have no page numbers until you delete and upload them again.
 
 ## Using it
 
@@ -126,7 +138,6 @@ API endpoints: `GET /health`, `POST /documents`, `GET /documents`, `DELETE /docu
 - **One question at a time.** The chat has no memory: each question is answered on its own, so follow-ups like "and the second one?" will not work. History is kept in the browser only and lost on reload.
 - **Short answers.** The system prompt asks for 4-5 sentences with no introductions.
 - **PDF extraction is plain text.** There is no OCR, so scanned PDFs yield nothing. Tables, equations and multi-column layouts can come out garbled, which hurts retrieval and answers.
-- **No page numbers** in the sources, only the file name and score.
 - **Fixed retrieval settings.** Chunk size, overlap, number of chunks and the models are defaults in `backend/rag/config/`, not controls in the UI (only the number of chunks can be set per request, through `top_k` in `POST /query`). The embedder is English-oriented, and changing it to a different dimension requires changing `db/init.sql`.
 - **No relevance cutoff.** The re-ranker only sorts the chunks and keeps the 5 best, so weak chunks can still reach the LLM. The system prompt tells the model to say so when the answer is not in the context.
 - **Document identity is its file name.** The ID is the lowercased file name without its extension plus the chunk settings, so two different files that match that way (such as `report.pdf` and `Report.md`) conflict (HTTP 409). Uploads are capped at 50 MB by nginx only.
