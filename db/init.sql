@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS chunks (
     chunk_id   BIGSERIAL PRIMARY KEY,
     doc_id     TEXT NOT NULL REFERENCES documents (doc_id) ON DELETE CASCADE,
     chunk_text TEXT NOT NULL,
+    page       INTEGER,                     -- 1-based PDF page; NULL for TXT and Markdown
     embedding  vector(384) NOT NULL        -- all-MiniLM-L6-v2 produces 384 dimensions
 );
 
