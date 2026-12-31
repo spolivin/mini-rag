@@ -8,27 +8,6 @@ MiniRAG is a small Retrieval-Augmented Generation (RAG) application for chatting
 
 It runs locally with Docker Compose: nothing is deployed anywhere, so you can clone the repository and try it on your own machine.
 
-## Purpose
-
-The project is a compact, end-to-end example of a RAG system, built to make each design choice visible rather than to be production-ready:
-
-**document → chunks → embeddings → pgvector → re-ranker → LLM → answer**
-
-1. An uploaded document is split into overlapping chunks (500 characters, 100 overlap by default) and cleaned of citation noise.
-2. Each chunk is embedded with `sentence-transformers/all-MiniLM-L6-v2` and stored in PostgreSQL with the pgvector extension. Identical files are detected by hash and not ingested twice.
-3. A question is embedded and the 30 closest chunks are fetched (cosine distance, HNSW index), optionally restricted to the documents you select.
-4. A cross-encoder (`cross-encoder/ms-marco-MiniLM-L-6-v2`) re-ranks them and keeps the 5 best. If retrieval returns no chunks at all, no LLM call is made.
-5. Claude (`claude-haiku-5-5`) answers from those chunks only. The most relevant chunk is placed closest to the question in the prompt.
-
-The embedding and re-ranking models run on CPU inside the API container, so no GPU is needed.
-
-| Part     | Technology                                           |
-| -------- | ---------------------------------------------------- |
-| Backend  | Python 3.12, FastAPI, psycopg, sentence-transformers |
-| Storage  | PostgreSQL 16 with pgvector                          |
-| LLM      | Anthropic API (Claude Haiku)                         |
-| Frontend | React, TypeScript, Vite, served by nginx             |
-
 The UI has two panels: your documents on the left (upload, delete, tick the ones to search) and the chat on the right. Each answer has a collapsible list of its source chunks with relevance scores.
 
 ![MiniRAG UI: document list on the left, chat with an answer and its sources on the right](docs/mini-rag-ui.png)
@@ -69,6 +48,29 @@ Ports are bound to `127.0.0.1` (web 8080, API 8000, Postgres 5432) and can be ch
 3. Ask a question. Enter sends, Shift+Enter adds a new line.
 
 Sample questions for a paper such as "Attention Is All You Need": _How many layers do the encoder and decoder have?_, _Why are the dot products scaled by √d_k?_
+
+## How it works
+
+The project is a compact, end-to-end example of a RAG system, built to make each design choice visible rather than to be production-ready:
+
+**document → chunks → embeddings → pgvector → re-ranker → LLM → answer**
+
+1. **Split:** each document is cut into overlapping chunks (500 characters, 100 overlap) and cleaned of citation noise.
+2. **Store:** chunks are embedded and saved in pgvector. A file already uploaded is not ingested twice.
+3. **Retrieve:** the 30 chunks closest to your question are fetched, from all documents or the ones you tick.
+4. **Re-rank:** a cross-encoder keeps the 5 best.
+5. **Answer:** Claude replies from those chunks only.
+
+The embedding and re-ranking models run on CPU inside the API container, so no GPU is needed.
+
+| Part       | Technology                                           |
+| ---------- | ---------------------------------------------------- |
+| Backend    | Python 3.12, FastAPI, psycopg, sentence-transformers |
+| Storage    | PostgreSQL 16 with pgvector (HNSW, cosine distance)  |
+| Embeddings | `sentence-transformers/all-MiniLM-L6-v2`             |
+| Re-ranker  | `cross-encoder/ms-marco-MiniLM-L-6-v2`               |
+| LLM        | Anthropic API (`claude-haiku-5-5`)                   |
+| Frontend   | React, TypeScript, Vite, served by nginx             |
 
 ## Development setup
 
@@ -111,10 +113,16 @@ docker-compose.yml
 
 API endpoints: `GET /health`, `POST /documents`, `GET /documents`, `DELETE /documents/{doc_id}`, `POST /query`.
 
-## Limitations
+## Before you use it
 
 - **No authentication.** Anyone who can reach the app can upload, delete and query documents, and every question uses your Anthropic key. Keep it on localhost. Do not expose it to the internet without adding authentication, HTTPS, rate limiting and a spend limit on the key.
 - **Your text is sent to Anthropic.** The retrieved chunks and your question go to the Claude API to produce the answer. Do not upload documents you are not allowed to share with it.
+
+## Limitations
+
+<details>
+<summary>Technical limitations</summary>
+
 - **One question at a time.** The chat has no memory: each question is answered on its own, so follow-ups like "and the second one?" will not work. History is kept in the browser only and lost on reload.
 - **Short answers.** The system prompt asks for 4-5 sentences with no introductions.
 - **PDF extraction is plain text.** There is no OCR, so scanned PDFs yield nothing. Tables, equations and multi-column layouts can come out garbled, which hurts retrieval and answers.
@@ -123,6 +131,8 @@ API endpoints: `GET /health`, `POST /documents`, `GET /documents`, `DELETE /docu
 - **No relevance cutoff.** The re-ranker only sorts the chunks and keeps the 5 best, so weak chunks can still reach the LLM. The system prompt tells the model to say so when the answer is not in the context.
 - **Document identity is its file name.** The ID is the lowercased file name without its extension plus the chunk settings, so two different files that match that way (such as `report.pdf` and `Report.md`) conflict (HTTP 409). Uploads are capped at 50 MB by nginx only.
 - **Local resources.** Expect roughly 0.6 GB of RAM for the API at idle, more while ingesting large documents, and noticeable CPU use during ingestion and re-ranking.
+
+</details>
 
 ## License
 
