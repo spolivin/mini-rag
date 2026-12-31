@@ -24,7 +24,10 @@ function Sources({ chunks }: { chunks: ChunkResult[] }) {
         <article className="chunk" key={`${chunk.doc_id}-${index}`}>
           <header>
             <span className="rank">{index + 1}</span>
-            <strong>{chunk.filename}</strong>
+            <strong>
+              {chunk.filename}
+              {chunk.page != null && <span className="page">Page {chunk.page}</span>}
+            </strong>
             <span className="score">score {chunk.score.toFixed(2)}</span>
           </header>
           <div className="bar">

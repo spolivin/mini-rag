@@ -15,6 +15,7 @@ from tests.helpers import (
     PARAGRAPHS_B,
     FakeSentenceTransformer,
     write_doc,
+    write_pdf,
 )
 
 DATABASE_URL = RAGConfig().database_url
@@ -96,6 +97,24 @@ def test_search_can_be_restricted_to_given_documents(tmp_path, db):
         results = store.search_chunks(PARAGRAPHS_B[0], doc_ids=[doc_a])
     assert results
     assert {chunk.doc_id for chunk in results} == {doc_a}
+
+
+def test_pdf_chunks_keep_their_page_number(tmp_path, db):
+    _, created = db
+    doc_id = ingest(write_pdf(tmp_path, ["Cats purr.", "Dogs bark."]), created)
+    with make_store() as store:
+        results = store.search_chunks("pets", doc_ids=[doc_id])
+    pages = {chunk.text.split()[0]: chunk.page for chunk in results}
+    assert pages == {"Cats": 1, "Dogs": 2}
+
+
+def test_text_chunks_have_no_page_number(tmp_path, db):
+    _, created = db
+    doc_id = ingest(write_doc(tmp_path, PARAGRAPHS_A), created)
+    with make_store() as store:
+        results = store.search_chunks(PARAGRAPHS_A[0], doc_ids=[doc_id])
+    assert results
+    assert all(chunk.page is None for chunk in results)
 
 
 def test_ingest_list_and_delete_document(tmp_path, db):

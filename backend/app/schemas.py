@@ -31,6 +31,7 @@ class ChunkOut(BaseModel):
     score: float
     doc_id: str
     filename: str
+    page: int | None = Field(description="1-based PDF page; null for TXT and Markdown")
 
 
 class QueryOut(BaseModel):

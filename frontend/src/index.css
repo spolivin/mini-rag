@@ -477,6 +477,19 @@ button.link {
   overflow-wrap: anywhere;
 }
 
+.chunk .page {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+}
+
 .chunk .score {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

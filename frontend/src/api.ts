@@ -55,6 +55,8 @@ export interface ChunkResult {
   score: number
   doc_id: string
   filename: string
+  /** 1-based PDF page; null for TXT and Markdown. */
+  page: number | null
 }
 
 export interface QueryResult {

@@ -20,6 +20,7 @@ class RetrievedChunk:
     doc_id: str
     filename: str
     text: str
+    page: int | None = None  # 1-based PDF page; None for formats without pages
 
 
 class PgVectorStore:
@@ -132,7 +133,7 @@ class PgVectorStore:
         print(f"Document with hash={doc_hash} not found. Document ingestion initiated.")
         docs = self._load_document(source_doc_path=source_doc_path)
         chunks = self._chunk_documents(docs=docs)
-        embeddings = self._generate_embeddings(texts=chunks)
+        embeddings = self._generate_embeddings(texts=[text for text, _ in chunks])
 
         # --------------------------------------------
         # Inserting document metadata and chunks
@@ -147,8 +148,12 @@ class PgVectorStore:
             )
             with self.conn.cursor() as cur:
                 cur.executemany(
-                    "INSERT INTO chunks (doc_id, chunk_text, embedding) VALUES (%s, %s, %s)",
-                    [(doc_id, chunk, emb) for chunk, emb in zip(chunks, embeddings)],
+                    "INSERT INTO chunks (doc_id, chunk_text, page, embedding) "
+                    "VALUES (%s, %s, %s, %s)",
+                    [
+                        (doc_id, text, page, emb)
+                        for (text, page), emb in zip(chunks, embeddings)
+                    ],
                 )
         self.conn.commit()
         self.doc_id = doc_id
@@ -186,9 +191,9 @@ class PgVectorStore:
         params = [query_emb, *([doc_ids] if doc_ids is not None else []), self.max_vectors]
         rows = self.conn.execute(
             f"""
-            SELECT t.doc_id, d.filename, t.chunk_text
+            SELECT t.doc_id, d.filename, t.chunk_text, t.page
             FROM (
-                SELECT doc_id, chunk_text, embedding <=> %s AS dist
+                SELECT doc_id, chunk_text, page, embedding <=> %s AS dist
                 FROM chunks {where}
                 ORDER BY dist
                 LIMIT %s
@@ -199,7 +204,10 @@ class PgVectorStore:
             params,
         ).fetchall()
 
-        return [RetrievedChunk(doc_id=r[0], filename=r[1], text=r[2]) for r in rows]
+        return [
+            RetrievedChunk(doc_id=r[0], filename=r[1], text=r[2], page=r[3])
+            for r in rows
+        ]
 
     def run_similarity_search(self, query: str) -> list[str]:
         """Same as ``search_chunks`` but returns just the chunk texts."""
@@ -282,21 +290,29 @@ class PgVectorStore:
             ]
         raise ValueError(f"Unsupported file type: {ext}")
 
-    def _chunk_documents(self, docs: list[Document]) -> list[str]:
+    def _chunk_documents(self, docs: list[Document]) -> list[tuple[str, int | None]]:
         """Chunks a document.
 
         Args:
             docs (list[Document]): Collection of Langchain Document objects.
 
         Returns:
-            list[str]: List of collected chunks of text.
+            list[tuple[str, int | None]]: Chunks of text, each with its 1-based page
+                number (None if the source has no pages).
         """
         splitter = RecursiveCharacterTextSplitter(
             chunk_size=self.chunk_size,
             chunk_overlap=self.overlap,
         )
         chunks = splitter.split_documents(docs)
-        return [clean_text(chunk.page_content) for chunk in chunks]
+        # The loader's "page" metadata is zero-based and only set for PDFs
+        return [
+            (
+                clean_text(chunk.page_content),
+                chunk.metadata["page"] + 1 if "page" in chunk.metadata else None,
+            )
+            for chunk in chunks
+        ]
 
     def _generate_embeddings(self, texts: list[str]) -> np.ndarray:
         """Generates embeddings of texts.

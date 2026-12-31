@@ -80,6 +80,7 @@ def test_document_lifecycle_and_query(client, db, tmp_path):
     assert top["doc_id"] == doc_id
     assert top["filename"] == path.name
     assert isinstance(top["score"], float)
+    assert top["page"] is None  # text files have no pages
 
     # deletion
     assert client.delete(f"/documents/{doc_id}").status_code == 204
