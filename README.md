@@ -75,14 +75,14 @@ The project is a compact, end-to-end example of a RAG system, built to make each
 
 The embedding and re-ranking models run on CPU inside the API container, so no GPU is needed.
 
-| Part       | Technology                                           |
-| ---------- | ---------------------------------------------------- |
-| Backend    | Python 3.12, FastAPI, psycopg, sentence-transformers |
-| Storage    | PostgreSQL 16 with pgvector (HNSW, cosine distance)  |
-| Embeddings | `sentence-transformers/all-MiniLM-L6-v2`             |
-| Re-ranker  | `cross-encoder/ms-marco-MiniLM-L-6-v2`               |
-| LLM        | Anthropic API (`claude-haiku-5-5`)                   |
-| Frontend   | React, TypeScript, Vite, served by nginx             |
+| Part       | Technology                                                                                                        |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| Backend    | Python 3.12, FastAPI, psycopg, sentence-transformers                                                              |
+| Storage    | PostgreSQL 16 with pgvector (HNSW, cosine distance)                                                               |
+| Embeddings | [`sentence-transformers/all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)         |
+| Re-ranker  | [`cross-encoder/ms-marco-MiniLM-L-6-v2`](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L-6-v2)             |
+| LLM        | Anthropic API (`claude-haiku-5-5`)                                                                                |
+| Frontend   | React, TypeScript, Vite, served by nginx                                                                          |
 
 ## Development setup
 
