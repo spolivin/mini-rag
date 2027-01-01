@@ -1,3 +1,5 @@
+import os
+
 import psycopg
 import pytest
 
@@ -16,6 +18,8 @@ def db():
             RAGConfig().database_url, connect_timeout=2, autocommit=True
         )
     except psycopg.OperationalError:
+        if os.environ.get("CI"):
+            raise  # in CI a missing database must fail the run, not skip the tests
         pytest.skip("pgvector database is not reachable (docker compose up -d db)")
     created: list[str] = []
     yield conn, created
