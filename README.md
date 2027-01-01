@@ -4,6 +4,8 @@
 
 # MiniRAG
 
+[![CI](https://github.com/spolivin/mini-rag/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/spolivin/mini-rag/actions/workflows/ci.yml)
+
 MiniRAG is a small Retrieval-Augmented Generation (RAG) application for chatting with your own documents. Upload PDF, TXT or Markdown files, ask questions in natural language, and get a short answer together with the passages it was based on.
 
 It runs locally with Docker Compose: nothing is deployed anywhere, so you can clone the repository and try it on your own machine.
