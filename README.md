@@ -28,6 +28,8 @@ docker compose up -d --build
 
 Then open <http://localhost:8080>. The first start takes a while, because it downloads the dependencies and models.
 
+**Upgrading?** Rebuild with `docker compose up -d --build`, and check the [upgrade notes](docs/RUNNING.md#upgrading): some changes only apply after you delete a document and upload it again.
+
 ## Using it
 
 1. **Upload** a `.pdf`, `.txt` or `.md` file and wait until it is indexed.
