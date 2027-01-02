@@ -27,6 +27,15 @@ The API's interactive docs are at <http://localhost:8000/docs>.
 
 ## Upgrading
 
+After pulling a new version, run `docker compose up -d --build`.
+
+Commit [`c838b90`](https://github.com/spolivin/mini-rag/commit/c838b90) improved how text is cleaned:
+
+- Numeric citations with spaces inside the brackets (`[ 35, 2, 5]`) and ranges (`[1-3]`, `[4–6, 9]`) are now removed.
+- Words split across two lines are rejoined: `knowl-` / `edge` becomes `knowledge`, and `English-` / `to-German` becomes `English-to-German`. Some compounds lose their hyphen (`position-` / `wise` becomes `positionwise`).
+
+Text is cleaned only when a document is uploaded, so to apply this to a document you uploaded earlier, delete it and upload it again.
+
 If your database was created before sources showed page numbers, add the new column once, or uploads and queries will fail (change `rag` if you set a different user or database in `.env`):
 
 ```bash
